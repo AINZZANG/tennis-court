@@ -21,7 +21,7 @@ import json
 import os
 import re
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import Collector, register
@@ -50,6 +50,17 @@ SESSION_FILE_ENV = "HS_SESSION_FILE"
 YIELD_SEC = 60 * 60            # 다른 기기 로그인 감지 시 양보 시간
 LOGIN_FAIL_SEC = 6 * 3600      # 로그인 실패 시 쉬는 시간 (반복 실패로 계정이 잠기지 않게)
 KICK_WINDOW_SEC = 20 * 60      # 마지막 성공 뒤 이 시간 안에 세션이 끊기면 '다른 기기 로그인'으로 본다
+# 다음 달 예약 접수 시작: 매월 27일 10시 (사이트 표기 '관내 전월 27일 10시 00분부터', 테니스장 전부 같음)
+OPEN_DAY, OPEN_HOUR = 27, 10
+
+
+def booking_end(now: datetime) -> date:
+    """예약이 열린 마지막 날. 27일 10시 전에는 이번 달 말일, 그 뒤로는 다음 달 말일."""
+    y, m = now.year, now.month
+    if (now.day, now.hour) >= (OPEN_DAY, OPEN_HOUR):
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+    return date(ny, nm, 1) - timedelta(days=1)
 
 
 class LoginRequired(Exception):
@@ -91,6 +102,10 @@ def map_status(item: dict) -> Status:
 class HwaseongCollector(Collector):
     name = "hwaseong"
     city = "화성"
+
+    @staticmethod
+    def booking_end(now: datetime) -> date:
+        return booking_end(now)
 
     def courts(self) -> list[dict]:
         page = self.client.get(LIST_URL, params={

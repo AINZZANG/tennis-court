@@ -45,7 +45,7 @@ jobs:
           HS_SESSION_FILE: ${{ runner.temp }}/hs_session.txt
         run: >
           bash scripts/run_loop.sh 300 20400
-          "python -m tennis.collect --days 14 --only hwaseong --out data/snapshot_hwaseong.json
+          "python -m tennis.collect --booking-window --only hwaseong --out data/snapshot_hwaseong.json
           && bash scripts/publish_data.sh data/snapshot_hwaseong.json snapshot_hwaseong.json"
       - name: 캐시 저장
         if: always()
