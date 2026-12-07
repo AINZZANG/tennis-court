@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import traceback
 from dataclasses import asdict
 from datetime import date, timedelta
@@ -47,6 +48,12 @@ def main() -> None:
     only = {s.strip() for s in args.only.split(",") if s.strip()} or None
 
     snap = run(args.days, only)
+    if not snap.slots and snap.errors:
+        # 하나도 못 받았으면 빈 결과로 이전 데이터를 덮어쓰지 않는다 (실패로 끝내면 올리기 단계도 건너뜀)
+        print(f"수집 실패: 슬롯 0개, 오류 {len(snap.errors)}건 — 이전 결과 유지")
+        for e in snap.errors[:5]:
+            print("  오류:", e.get("source"), e.get("court", ""), e.get("error"))
+        sys.exit(1)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")

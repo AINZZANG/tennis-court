@@ -21,8 +21,10 @@ class PoliteClient:
         self.min_interval = min_interval
         self.timeout = timeout
         self._last: dict[str, float] = {}
+        # 파일로 저장·복원할 수 있는 쿠키 통 (화성 로그인 세션을 회차 사이에 이어 쓰기 위해)
+        self.cookies = http.cookiejar.LWPCookieJar()
         self._opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+            urllib.request.HTTPCookieProcessor(self.cookies)
         )
 
     # 사이트별 최소 간격(초). 용인은 짧은 시간에 25~30건이 몰리면 IP를 차단한다고 알려져 있음.
